@@ -1,5 +1,6 @@
 
 const msg = new SpeechSynthesisUtterance();
+const synth = window.speechSynthesis;
 
 let voices = [];
 
@@ -8,117 +9,87 @@ const options = document.querySelectorAll('[type="range"], [name="text"]');
 const speakButton = document.querySelector('#speak');
 const stopButton = document.querySelector('#stop');
 
-// Load available voices
+msg.text = document.querySelector('[name="text"]').value;
+
+// Populate voices
 function populateVoices() {
 
-    voices = speechSynthesis.getVoices();
+    voices = synth.getVoices();
 
     voicesDropdown.innerHTML = "";
 
-    // Check if voices are available
     if (voices.length === 0) {
-
         const option = document.createElement("option");
-
         option.value = "";
         option.textContent = "No voices available";
-
         voicesDropdown.appendChild(option);
+
+        alert("No voices available");
 
         return;
     }
 
-    // Add voices to dropdown
-    voices.forEach((voice, index) => {
+    const voiceOptions = voices
+        .filter(voice => voice.lang.includes("en"))
+        .map(voice => `<option value="${voice.name}">${voice.name} (${voice.lang})</option>`)
+        .join("");
 
-        const option = document.createElement("option");
-
-        option.value = index;
-        option.textContent = voice.name;
-
-        voicesDropdown.appendChild(option);
-
-    });
+    voicesDropdown.innerHTML = voiceOptions;
 }
 
-// Load voices initially
-populateVoices();
-
-// Load voices when they become available
-speechSynthesis.onvoiceschanged = populateVoices;
-
-
-// Change selected voice
+// Set selected voice
 function setVoice() {
 
-    msg.voice = voices[voicesDropdown.value];
+    msg.voice = voices.find(voice => voice.name === this.value);
 
-    if (speechSynthesis.speaking) {
-        toggle();
-    }
-
+    toggle();
 }
 
-voicesDropdown.addEventListener("change", setVoice);
+// Start or stop speech
+function toggle(startOver = true) {
 
+    synth.cancel();
+
+    if (startOver) {
+        msg.text = document.querySelector('[name="text"]').value;
+
+        if (msg.text.trim() === "") {
+            alert("Please enter some text");
+            return;
+        }
+
+        if (voices.length === 0) {
+            alert("No voices available");
+            return;
+        }
+
+        synth.speak(msg);
+    }
+}
 
 // Update rate and pitch
 function setOption() {
 
     msg[this.name] = Number(this.value);
 
+    toggle();
 }
 
-options.forEach(option => {
+// Listen for voice changes
+synth.addEventListener('voiceschanged', populateVoices);
 
-    option.addEventListener("change", setOption);
+// Load voices
+populateVoices();
 
-});
+// Event listeners
+voicesDropdown.addEventListener('change', setVoice);
 
+options.forEach(option =>
+    option.addEventListener('change', setOption)
+);
 
-// Speak function
-function toggle() {
+speakButton.addEventListener('click', toggle);
 
-    const text = document.querySelector('[name="text"]').value.trim();
-
-    if (text === "") {
-
-        alert("Please enter some text!");
-
-        return;
-    }
-
-    if (voices.length === 0) {
-
-        alert("No voices available!");
-
-        return;
-    }
-
-    speechSynthesis.cancel();
-
-    msg.text = text;
-
-    msg.rate = Number(document.querySelector('[name="rate"]').value);
-
-    msg.pitch = Number(document.querySelector('[name="pitch"]').value);
-
-    msg.voice = voices[voicesDropdown.value];
-
-    speechSynthesis.speak(msg);
-
-}
-
-
-// Speak button
-speakButton.addEventListener("click", toggle);
-
-
-// Stop button
-stopButton.addEventListener("click", function() {
-
-    speechSynthesis.cancel();
-
-});
+stopButton.addEventListener('click', () => toggle(false));
 
 
