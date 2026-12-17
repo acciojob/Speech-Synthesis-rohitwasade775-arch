@@ -9,10 +9,20 @@ const speakButton = document.querySelector('#speak');
 const stopButton = document.querySelector('#stop');
 
 // Load voices
+
 function populateVoices() {
     voices = speechSynthesis.getVoices();
 
     voicesDropdown.innerHTML = "";
+
+    if (voices.length === 0) {
+        const option = document.createElement("option");
+        option.textContent = "No voices available";
+        option.value = "";
+        voicesDropdown.appendChild(option);
+
+        return;
+    }
 
     voices.forEach((voice, index) => {
         const option = document.createElement("option");
@@ -23,6 +33,7 @@ function populateVoices() {
         voicesDropdown.appendChild(option);
     });
 }
+
 
 populateVoices();
 
